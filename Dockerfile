@@ -10,9 +10,11 @@ RUN dotnet publish src/MusicStore.Api/MusicStore.Api.csproj \
     --configuration Release --output /publish --no-restore \
     -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble
 ARG VCS_REF=dev
 ENV APP_VERSION=${VCS_REF}
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=1000:1000 /publish/ ./
 
