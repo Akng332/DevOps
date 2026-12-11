@@ -2,11 +2,14 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")" && pwd)"
+branch="${DEPLOY_BRANCH:-lab6/cd}"
 exec 8>"$root/.poll.lock"
 flock -n 8 || exit 0
 
 run="$(curl --fail --silent --show-error --max-time 15 \
-    'https://api.github.com/repos/Akng332/DevOps/actions/runs?branch=lab6%2Fcd&event=push&per_page=1')"
+    --get --data-urlencode "branch=$branch" --data-urlencode 'event=push' \
+    --data-urlencode 'per_page=1' \
+    'https://api.github.com/repos/Akng332/DevOps/actions/runs')"
 read -r sha status conclusion < <(python3 -c '
 import json,sys
 run=json.load(sys.stdin)["workflow_runs"][0]
@@ -19,7 +22,7 @@ image="ghcr.io/akng332/devops:sha-$sha"
 [[ "$(cat "$root/.failed-image" 2>/dev/null || true)" != "$image" ]] || exit 0
 
 source_dir="$root/source"
-git -C "$source_dir" fetch --quiet --depth=1 origin lab6/cd
+git -C "$source_dir" fetch --quiet --depth=1 origin "$branch"
 [[ "$(git -C "$source_dir" rev-parse FETCH_HEAD)" == "$sha" ]] || {
     echo 'Branch moved while fetching; retry later' >&2
     exit 1
