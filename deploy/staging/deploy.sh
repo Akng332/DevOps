@@ -48,6 +48,9 @@ curl --fail --silent --show-error "$base/api/health" | python3 -c 'import json,s
 version="$(curl --fail --silent --show-error "$base/version" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
 [[ "$version" == "$expected" ]] || { echo "Version mismatch: $version" >&2; false; }
 curl --fail --silent --show-error "$base${SMOKE_PATH:-/api/discs}" | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin), list)'
+metrics="$(curl --fail --silent --show-error "$base/metrics")"
+grep -Fqx 'musicstore_app_up 1' <<< "$metrics"
+grep -Fqx 'musicstore_db_up 1' <<< "$metrics"
 
 printf '%s\n' "$candidate" > .last-good-image
 trap - ERR
