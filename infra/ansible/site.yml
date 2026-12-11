@@ -1,0 +1,262 @@
+---
+- name: Configure a MusicStore Linux environment
+  hosts: musicstore
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Require Debian 13 or later
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Debian'
+          - ansible_facts['distribution_major_version'] | int >= 13
+        fail_msg: This playbook targets the Debian 13 MusicStore VM.
+
+    - name: Require an immutable GHCR SHA image
+      ansible.builtin.assert:
+        that:
+          - image_ref is match('^ghcr\.io/[a-z0-9_-]+/[a-z0-9_-]+:sha-[0-9a-f]{40}$')
+        fail_msg: Supply image_ref with a full 40-character commit SHA tag.
+
+  tasks:
+    - name: Install base administration packages
+      ansible.builtin.apt:
+        name: [acl, ca-certificates, curl, git, openssl, python3, nftables]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create Docker apt keyring directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Install Docker repository signing key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: '0644'
+
+    - name: Configure Docker apt repository
+      ansible.builtin.template:
+        src: templates/docker.sources.j2
+        dest: /etc/apt/sources.list.d/docker.sources
+        mode: '0644'
+      register: docker_repo
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        state: present
+        update_cache: "{{ docker_repo.changed }}"
+
+    - name: Ensure Docker starts on boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create deployment group
+      ansible.builtin.group:
+        name: "{{ deploy_group }}"
+        state: present
+
+    - name: Create unprivileged deployment user
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        groups: docker
+        append: true
+        home: "/home/{{ deploy_user }}"
+        create_home: true
+        shell: /bin/bash
+        state: present
+
+    - name: Manage SSH security settings
+      ansible.builtin.template:
+        src: templates/sshd-musicstore.conf.j2
+        dest: /etc/ssh/sshd_config.d/60-musicstore.conf
+        mode: '0644'
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload SSH
+
+    - name: Install host-only firewall rules
+      ansible.builtin.template:
+        src: templates/nftables.conf.j2
+        dest: /etc/musicstore-firewall.nft
+        mode: '0644'
+        validate: /usr/sbin/nft -c -f %s
+      notify: Restart MusicStore firewall
+
+    - name: Install firewall application script
+      ansible.builtin.template:
+        src: templates/musicstore-firewall.sh.j2
+        dest: /usr/local/sbin/musicstore-firewall
+        mode: '0755'
+      notify: Restart MusicStore firewall
+
+    - name: Install firewall systemd service
+      ansible.builtin.template:
+        src: templates/musicstore-firewall.service.j2
+        dest: /etc/systemd/system/musicstore-firewall.service
+        mode: '0644'
+      notify: Restart MusicStore firewall
+
+    - name: Enable the firewall service
+      ansible.builtin.systemd_service:
+        name: musicstore-firewall.service
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Create environment directory
+      ansible.builtin.file:
+        path: "{{ deploy_root }}"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        mode: '0750'
+
+    - name: Fetch application configuration and database scripts
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.git:
+        repo: "{{ source_repository }}"
+        dest: "{{ deploy_root }}/source"
+        version: "{{ source_branch }}"
+        depth: 1
+        update: true
+      register: source_checkout
+
+    - name: Copy database initialization and migrations
+      ansible.builtin.copy:
+        src: "{{ deploy_root }}/source/database/"
+        dest: "{{ deploy_root }}/database/"
+        remote_src: true
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        mode: preserve
+      register: database_copy
+
+    - name: Copy deployment scripts
+      ansible.builtin.copy:
+        src: "{{ deploy_root }}/source/scripts/"
+        dest: "{{ deploy_root }}/scripts/"
+        remote_src: true
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        mode: preserve
+      register: scripts_copy
+
+    - name: Install one-time secret setup script
+      ansible.builtin.copy:
+        src: "{{ deploy_root }}/source/deploy/staging/setup.sh"
+        dest: "{{ deploy_root }}/setup.sh"
+        remote_src: true
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        mode: '0750'
+
+    - name: Generate local secrets only on first installation
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command:
+        cmd: bash setup.sh
+        chdir: "{{ deploy_root }}"
+        creates: "{{ deploy_root }}/secrets/jwt_key"
+      no_log: true
+      register: secrets_setup
+
+    - name: Render environment-specific Compose configuration
+      ansible.builtin.template:
+        src: templates/compose.yaml.j2
+        dest: "{{ deploy_root }}/compose.yaml"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_group }}"
+        mode: '0640'
+      register: compose_config
+
+    - name: Validate Compose configuration
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: "{{ deploy_root }}"
+      changed_when: false
+
+    - name: Check whether release image is already present
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command: "docker image inspect {{ image_ref }}"
+      register: release_image
+      failed_when: false
+      changed_when: false
+
+    - name: Pull tested release image if absent
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command: "docker pull {{ image_ref }}"
+      when: release_image.rc != 0
+      register: image_pull
+
+    - name: Find the current application container
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command:
+        cmd: docker compose ps -q app
+        chdir: "{{ deploy_root }}"
+      register: app_container
+      changed_when: false
+
+    - name: Read current container health
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - "{% raw %}{{.State.Health.Status}}{% endraw %}"
+          - "{{ app_container.stdout }}"
+      register: app_health
+      changed_when: false
+      failed_when: false
+      when: app_container.stdout | length > 0
+
+    - name: Start database, migrator and application
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.command:
+        cmd: docker compose up -d --no-build db migrator app
+        chdir: "{{ deploy_root }}"
+      register: compose_up
+      changed_when: "'Created' in compose_up.stderr or 'Started' in compose_up.stderr or 'Recreated' in compose_up.stderr or 'Pulled' in compose_up.stderr"
+      when: >-
+        source_checkout.changed or database_copy.changed or scripts_copy.changed or
+        secrets_setup.changed or compose_config.changed or image_pull.changed or
+        app_container.stdout | length == 0 or app_health.stdout | default('') != 'healthy'
+
+    - name: Wait for application and database health
+      ansible.builtin.uri:
+        url: "http://{{ bind_ip }}:{{ app_port }}/api/health"
+        return_content: true
+        status_code: 200
+      register: health_response
+      until: health_response.status == 200 and health_response.json.status == 'Healthy'
+      retries: 30
+      delay: 3
+      changed_when: false
+
+    - name: Check the catalogue user scenario
+      ansible.builtin.uri:
+        url: "http://{{ bind_ip }}:{{ app_port }}/api/discs"
+        return_content: true
+        status_code: 200
+      register: catalogue_response
+      failed_when: catalogue_response.json is not sequence
+      changed_when: false
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+
+    - name: Restart MusicStore firewall
+      ansible.builtin.systemd_service:
+        name: musicstore-firewall.service
+        state: restarted
+        daemon_reload: true

@@ -1,0 +1,10 @@
+table inet musicstore_filter {
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname "{{ host_only_interface }}" ct state established,related accept
+        iifname "{{ host_only_interface }}" tcp dport { 22, 8080, 18080, 18081, 18082 } accept
+        iifname "{{ host_only_interface }}" ip protocol icmp accept
+        iifname "{{ host_only_interface }}" ip6 nexthdr ipv6-icmp accept
+        iifname "{{ host_only_interface }}" drop
+    }
+}

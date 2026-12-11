@@ -1,0 +1,9 @@
+---
+deploy_user: musicstore-deploy
+deploy_group: musicstore-deploy
+source_repository: https://github.com/Akng332/DevOps.git
+source_branch: lab6/cd
+bind_ip: 192.168.56.10
+host_only_subnet: 192.168.56.0/24
+host_only_interface: enp0s8
+image_ref: ghcr.io/akng332/devops:sha-c992e083b5b9c3650cfd65dd170d7b7920cec3e3

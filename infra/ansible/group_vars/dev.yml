@@ -1,0 +1,5 @@
+---
+environment_name: dev
+project_name: musicstore-lab7-dev
+app_port: 18081
+deploy_root: /opt/musicstore-lab7-dev
