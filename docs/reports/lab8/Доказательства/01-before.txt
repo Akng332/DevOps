@@ -1,0 +1,12 @@
+State: before incident
+Captured: 2026-12-12T00:13:18.8152014+03:00
+Version: bd242cff7b4e0579a8a71a42cdf4afad64dd53dc
+Health: Healthy
+Catalogue count: 6
+musicstore_app_up 1
+musicstore_db_up 1
+musicstore_discs_total 6
+Targets:
+musicstore: up
+node: up
+prometheus: up

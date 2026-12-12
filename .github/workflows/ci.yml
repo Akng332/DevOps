@@ -133,10 +133,31 @@ jobs:
           ansible-playbook --syntax-check -i inventories/dev.ini site.yml
           ansible-playbook --syntax-check -i inventories/staging.ini site.yml
 
+  monitoring:
+    name: Validate monitoring configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Grafana dashboard JSON and Compose
+        run: |
+          python3 -m json.tool monitoring/grafana/dashboards/musicstore.json >/dev/null
+          mkdir -p monitoring/secrets
+          printf 'ci-test-only\n' > monitoring/secrets/grafana_admin_password
+          docker compose -f monitoring/compose.yaml config --quiet
+      - name: Validate Prometheus scrape and alert rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "$PWD/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro" \
+            prom/prometheus:v3.5.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro" \
+            prom/prometheus:v3.5.1 check rules /etc/prometheus/alerts.yml
+
   container:
     name: Container environment and image scan
     runs-on: ubuntu-24.04
-    needs: [quality, database, security, infrastructure]
+    needs: [quality, database, security, infrastructure, monitoring]
     steps:
       - uses: actions/checkout@v4
       - name: Run the same container check as locally
@@ -168,7 +189,7 @@ jobs:
     name: Publish image after all gates
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    needs: [quality, database, security, infrastructure, container]
+    needs: [quality, database, security, infrastructure, monitoring, container]
     permissions:
       contents: read
       packages: write

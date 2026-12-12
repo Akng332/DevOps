@@ -1,0 +1,7 @@
+State: after database restart
+Captured: 2026-12-12T00:15:18.0585447+03:00
+Health: Healthy
+Catalogue count: 6
+musicstore_app_up 1
+musicstore_db_up 1
+musicstore_discs_total 6
