@@ -1,0 +1,2 @@
+Staging health: Healthy
+Catalogue records: 6
