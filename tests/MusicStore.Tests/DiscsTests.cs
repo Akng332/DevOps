@@ -24,7 +24,7 @@ public class DiscsTests
         var result = await new DiscsController(db.Context).GetLowStock();
 
         var discs = Assert.IsAssignableFrom<IEnumerable<DiscDto>>(result.Value);
-        Assert.Equal("Пора заказать", Assert.Single(discs).Title);
+        Assert.Equal("Неверное название", Assert.Single(discs).Title);
     }
 
     [Theory]
