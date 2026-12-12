@@ -1,2 +1,16 @@
+# Shell scripts, unit files and env templates use LF.
+*.sh text eol=lf
+*.service text eol=lf
+*.env.example text eol=lf
+
+# Markdown — LF
+*.md text eol=lf
+
+# Windows-скрипты (если будут) — CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Report PDFs and screenshots are binary artifacts.
 docs/reports/**/*.pdf binary
 docs/reports/**/*.png binary
