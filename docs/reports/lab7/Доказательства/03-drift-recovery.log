@@ -1,0 +1,106 @@
+/home/admin/ansible-venv/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:18: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Configure a MusicStore Linux environment] ********************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [musicstore-dev]
+
+TASK [Require Debian 13 or later] **********************************************
+ok: [musicstore-dev] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Require an immutable GHCR SHA image] *************************************
+ok: [musicstore-dev] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Install base administration packages] ************************************
+ok: [musicstore-dev]
+
+TASK [Create Docker apt keyring directory] *************************************
+ok: [musicstore-dev]
+
+TASK [Install Docker repository signing key] ***********************************
+ok: [musicstore-dev]
+
+TASK [Configure Docker apt repository] *****************************************
+ok: [musicstore-dev]
+
+TASK [Install Docker Engine and Compose plugin] ********************************
+ok: [musicstore-dev]
+
+TASK [Ensure Docker starts on boot] ********************************************
+ok: [musicstore-dev]
+
+TASK [Create deployment group] *************************************************
+ok: [musicstore-dev]
+
+TASK [Create unprivileged deployment user] *************************************
+ok: [musicstore-dev]
+
+TASK [Manage SSH security settings] ********************************************
+ok: [musicstore-dev]
+
+TASK [Install host-only firewall rules] ****************************************
+ok: [musicstore-dev]
+
+TASK [Install firewall application script] *************************************
+ok: [musicstore-dev]
+
+TASK [Install firewall systemd service] ****************************************
+ok: [musicstore-dev]
+
+TASK [Enable the firewall service] *********************************************
+ok: [musicstore-dev]
+
+TASK [Create environment directory] ********************************************
+ok: [musicstore-dev]
+
+TASK [Fetch application configuration and database scripts] ********************
+ok: [musicstore-dev]
+
+TASK [Copy database initialization and migrations] *****************************
+ok: [musicstore-dev]
+
+TASK [Copy deployment scripts] *************************************************
+ok: [musicstore-dev]
+
+TASK [Install one-time secret setup script] ************************************
+ok: [musicstore-dev]
+
+TASK [Generate local secrets only on first installation] ***********************
+ok: [musicstore-dev]
+
+TASK [Render environment-specific Compose configuration] ***********************
+changed: [musicstore-dev]
+
+TASK [Validate Compose configuration] ******************************************
+ok: [musicstore-dev]
+
+TASK [Check whether release image is already present] **************************
+ok: [musicstore-dev]
+
+TASK [Pull tested release image if absent] *************************************
+skipping: [musicstore-dev]
+
+TASK [Find the current application container] **********************************
+ok: [musicstore-dev]
+
+TASK [Read current container health] *******************************************
+ok: [musicstore-dev]
+
+TASK [Start database, migrator and application] ********************************
+changed: [musicstore-dev]
+
+TASK [Wait for application and database health] ********************************
+ok: [musicstore-dev]
+
+TASK [Check the catalogue user scenario] ***************************************
+ok: [musicstore-dev]
+
+PLAY RECAP *********************************************************************
+musicstore-dev             : ok=30   changed=2    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0

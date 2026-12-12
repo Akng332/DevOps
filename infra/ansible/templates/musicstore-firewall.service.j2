@@ -1,0 +1,11 @@
+[Unit]
+Description=MusicStore host-only firewall rules
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/musicstore-firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

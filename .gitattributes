@@ -10,3 +10,7 @@
 *.ps1 text eol=crlf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Report PDFs and screenshots are binary artifacts.
+docs/reports/**/*.pdf binary
+docs/reports/**/*.png binary

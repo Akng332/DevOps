@@ -6,6 +6,10 @@ MusicStore — ASP.NET Core API и веб-интерфейс для учёта �
 
 Развёртывание проекта с нуля на новом компьютере: [docs/NEW_DEVICE_SETUP.md](docs/NEW_DEVICE_SETUP.md).
 
+Управление конфигурацией Debian и двух окружений: [docs/lab7.md](docs/lab7.md).
+
+Подробный отчёт ЛР 7, PDF, скриншоты и доказательства: [docs/reports/lab7](docs/reports/lab7/Отчёт%20о%20выполненной%20работе.md).
+
 Контейнерный запуск и проверка для ЛР 4 описаны в [docs/lab4.md](docs/lab4.md).
 
 ## Требования
