@@ -1,0 +1,9 @@
+musicstore-lab7-dev-app-1 Up 14 minutes (healthy)
+musicstore-lab7-dev-db-1 Up 14 minutes (healthy)
+musicstore-staging-app-1 Up 21 minutes (healthy)
+musicstore-staging-db-1 Up 22 minutes (healthy)
+musicstore-lab4-app-1 Up 26 minutes (healthy)
+musicstore-lab4-db-1 Up 26 minutes (healthy)
+{"status":"Healthy","timestamp":"2026-12-11T20:58:29.0785591Z"}
+6
+active

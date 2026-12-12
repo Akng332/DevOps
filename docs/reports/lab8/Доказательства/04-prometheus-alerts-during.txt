@@ -1,0 +1,3 @@
+Captured: 2026-12-12T00:14:50.3163280+03:00
+MusicStoreDatabaseUnavailable: firing, activeAt=2026-12-11T21:13:40.065081821Z
+MusicStoreHighErrorRate: pending, activeAt=2026-12-11T21:14:10.065081821Z

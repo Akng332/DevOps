@@ -1,0 +1,6 @@
+State: database stopped
+Captured: 2026-12-12T00:13:35.6564450+03:00
+/api/health error: Response status code does not indicate success: 503 (Service Unavailable).
+/api/discs error: Response status code does not indicate success: 500 (Internal Server Error).
+musicstore_app_up 1
+musicstore_db_up 0

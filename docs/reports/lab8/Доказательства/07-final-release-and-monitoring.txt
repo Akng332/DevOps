@@ -1,0 +1,11 @@
+Final released image:
+ghcr.io/akng332/devops:sha-73ca73110656f9383dff47e7f446225bebdec341
+Deploy metric gate:
+52:grep -Fqx 'musicstore_app_up 1' <<< "$metrics"
+53:grep -Fqx 'musicstore_db_up 1' <<< "$metrics"
+Version:
+{"version":"73ca73110656f9383dff47e7f446225bebdec341"}
+Current metrics:
+musicstore_app_up 1
+musicstore_db_up 1
+MusicStore, Prometheus, Node Exporter and Grafana checks passed
