@@ -1,0 +1,5 @@
+---
+environment_name: staging
+project_name: musicstore-lab7-stage
+app_port: 18082
+deploy_root: /opt/musicstore-lab7-stage

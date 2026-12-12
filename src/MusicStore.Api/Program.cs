@@ -6,6 +6,8 @@ using MusicStore.Api.Services;
 using System.Text;
 using Microsoft.Extensions.FileProviders;
 using Npgsql;
+using MusicStore.Api.Observability;
+using System.Diagnostics;
 
 if (args.Contains("--healthcheck", StringComparer.Ordinal))
 {
@@ -27,6 +29,13 @@ if (args.Contains("--healthcheck", StringComparer.Ordinal))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options =>
+{
+    options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    options.UseUtcTimestamp = true;
+});
+builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 
 // 1. Добавляем сервисы
 builder.Services.AddControllers();
@@ -53,6 +62,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // 3. Регистрируем наши кастомные сервисы
 builder.Services.AddScoped<PasswordHasher>();
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddSingleton<RequestMetrics>();
 
 // 4. Настройка JWT аутентификации
 var jwtKeyFile = builder.Configuration["JwtKeyFile"];
@@ -82,6 +92,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+var requestMetrics = app.Services.GetRequiredService<RequestMetrics>();
+var requestLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("MusicStore.Requests");
 
 using (var scope = app.Services.CreateScope())
 {
@@ -103,6 +115,39 @@ if (app.Environment.IsDevelopment())
 }
 
 // Простая обработка ошибок (требование лабы)
+app.Use(async (context, next) =>
+{
+    var route = RequestMetrics.RouteFor(context.Request.Path);
+    if (route == "/metrics")
+    {
+        await next(context);
+        return;
+    }
+
+    var watch = Stopwatch.StartNew();
+    try
+    {
+        await next(context);
+    }
+    catch
+    {
+        context.Response.StatusCode = 500;
+        throw;
+    }
+    finally
+    {
+        watch.Stop();
+        var status = context.Response.StatusCode;
+        requestMetrics.Record(context.Request.Method, route, status, watch.Elapsed);
+        if (status >= 500)
+            requestLogger.LogWarning("HTTP request completed: event_type={EventType} method={Method} route={Route} status={Status} request_id={RequestId} duration_ms={DurationMs}",
+                "http_request_completed", context.Request.Method, route, status, context.TraceIdentifier, watch.Elapsed.TotalMilliseconds);
+        else
+            requestLogger.LogInformation("HTTP request completed: event_type={EventType} method={Method} route={Route} status={Status} request_id={RequestId} duration_ms={DurationMs}",
+                "http_request_completed", context.Request.Method, route, status, context.TraceIdentifier, watch.Elapsed.TotalMilliseconds);
+    }
+});
+
 app.UseExceptionHandler(errorApp =>
 {
     errorApp.Run(async context =>
@@ -132,5 +177,22 @@ app.MapGet("/version", () => Results.Ok(new
 {
     version = Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"
 }));
+app.MapGet("/metrics", async (AppDbContext db) =>
+{
+    var databaseUp = false;
+    int? discCount = null;
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+    try
+    {
+        databaseUp = await db.Database.CanConnectAsync(timeout.Token);
+        if (databaseUp) discCount = await db.Discs.CountAsync(timeout.Token);
+    }
+    catch (Exception)
+    {
+        databaseUp = false;
+    }
+
+    return Results.Text(requestMetrics.Render(databaseUp, discCount), "text/plain; version=0.0.4; charset=utf-8");
+});
 
 app.Run();

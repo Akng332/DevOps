@@ -7,3 +7,6 @@
 /scripts/check-db.sh @Akng332
 /scripts/container-check.sh @Akng332
 /scripts/check-compose.py @Akng332
+/infra/ansible/ @Akng332
+/monitoring/ @Akng332
+/src/MusicStore.Api/Observability/ @Akng332

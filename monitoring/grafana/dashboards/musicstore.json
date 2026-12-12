@@ -1,0 +1,18 @@
+{
+  "uid": "musicstore-overview",
+  "title": "MusicStore - состояние и нагрузка",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"id": 1, "title": "Доступность приложения", "type": "stat", "gridPos": {"h": 6, "w": 6, "x": 0, "y": 0}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "up{job=\"musicstore\"}", "refId": "A"}], "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "Нет связи", "color": "red"}, "1": {"text": "Доступно", "color": "green"}}}]}}},
+    {"id": 2, "title": "Доступность БД", "type": "stat", "gridPos": {"h": 6, "w": 6, "x": 6, "y": 0}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "musicstore_db_up", "refId": "A"}]},
+    {"id": 3, "title": "Дисков в каталоге", "type": "stat", "gridPos": {"h": 6, "w": 6, "x": 12, "y": 0}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "musicstore_discs_total", "refId": "A"}]},
+    {"id": 4, "title": "Свободно на диске", "type": "stat", "gridPos": {"h": 6, "w": 6, "x": 18, "y": 0}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "node_filesystem_avail_bytes{mountpoint=\"/\"}", "refId": "A"}], "fieldConfig": {"defaults": {"unit": "bytes"}}},
+    {"id": 5, "title": "Запросы в секунду", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "sum(rate(musicstore_http_requests_total[5m]))", "refId": "A"}]},
+    {"id": 6, "title": "Ошибки 5xx в секунду", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 6}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "sum(rate(musicstore_http_requests_total{status=~\"5..\"}[5m]))", "refId": "A"}]},
+    {"id": 7, "title": "95-й процентиль времени ответа", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 14}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(musicstore_http_request_duration_seconds_bucket[5m])))", "refId": "A"}], "fieldConfig": {"defaults": {"unit": "s"}}},
+    {"id": 8, "title": "Память хоста", "type": "timeseries", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14}, "datasource": {"type": "prometheus", "uid": "prometheus"}, "targets": [{"expr": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes", "refId": "A"}], "fieldConfig": {"defaults": {"unit": "bytes"}}}
+  ]
+}

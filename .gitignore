@@ -41,3 +41,4 @@ Thumbs.db
 *.db-shm
 *.db-wal
 musicstore.db
+monitoring/secrets/
